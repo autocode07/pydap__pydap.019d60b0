@@ -43,58 +43,6 @@ class DAPHandler(BaseHandler):
 
     """Build a dataset from a DAP base URL."""
 
-    def __init__(self, url, application=None, session=None, output_grid=True):
-        # download DDS/DAS
-        scheme, netloc, path, query, fragment = urlsplit(url)
-
-        ddsurl = urlunsplit((scheme, netloc, path + '.dds', query, fragment))
-        r = GET(ddsurl, application, session)
-        raise_for_status(r)
-        dds = r.text
-
-        dasurl = urlunsplit((scheme, netloc, path + '.das', query, fragment))
-        r = GET(dasurl, application, session)
-        raise_for_status(r)
-        das = r.text
-
-        # build the dataset from the DDS and add attributes from the DAS
-        self.dataset = build_dataset(dds)
-        add_attributes(self.dataset, parse_das(das))
-
-        # remove any projection from the url, leaving selections
-        projection, selection = parse_ce(query)
-        url = urlunsplit((scheme, netloc, path, '&'.join(selection), fragment))
-
-        # now add data proxies
-        for var in walk(self.dataset, BaseType):
-            var.data = BaseProxy(url, var.id, var.dtype, var.shape,
-                                 application=application,
-                                 session=session)
-        for var in walk(self.dataset, SequenceType):
-            template = copy.copy(var)
-            var.data = SequenceProxy(url, template, application=application,
-                                     session=session)
-
-        # apply projections
-        for var in projection:
-            target = self.dataset
-            while var:
-                token, index = var.pop(0)
-                target = target[token]
-                if isinstance(target, BaseType):
-                    target.data.slice = fix_slice(index, target.shape)
-                elif isinstance(target, GridType):
-                    index = fix_slice(index, target.array.shape)
-                    target.array.data.slice = index
-                    for s, child in zip(index, target.maps):
-                        target[child].data.slice = (s,)
-                elif isinstance(target, SequenceType):
-                    target.data.slice = index
-
-        # retrieve only main variable for grid types:
-        for var in walk(self.dataset, GridType):
-            var.set_output_grid(output_grid)
-
 
 class BaseProxy(object):
 
