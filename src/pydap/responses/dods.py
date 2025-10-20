@@ -95,26 +95,6 @@ def _sequencetype(var):
         # be inneficient if there are many strings of different length only
         cache = {}
 
-        for record in var:
-            yield START_OF_SEQUENCE
-
-            if strings:
-                out = []
-                padded = []
-                for value in record:
-                    if isinstance(value, string_types):
-                        length = len(value) or 1
-                        out.append(length)
-                        padded.append(length + (-length % 4))
-                    out.append(value)
-                record = out
-                dtype = ','.join(types).format(*padded)
-
-            if dtype not in cache:
-                cache[dtype] = np.zeros((1,), dtype=dtype)
-            cache[dtype][:] = tuple(record)
-            yield cache[dtype].tostring()
-
         yield END_OF_SEQUENCE
 
     # nested array, need to process individually
@@ -127,8 +107,6 @@ def _sequencetype(var):
         for record in var:
             yield START_OF_SEQUENCE
             struct.data = record
-            for block in dods(struct):
-                yield block
         yield END_OF_SEQUENCE
 
 
