@@ -105,6 +105,15 @@ class BaseProxy(object):
 
     """
 
+    def __iter__(self):
+        return iter(self[:])
+
+    def __ge__(self, other):
+        return self[:] >= other
+
+    def __le__(self, other):
+        return self[:] <= other
+
     def __init__(self, baseurl, id, dtype, shape, slice_=None,
                  application=None, session=None):
         self.baseurl = baseurl
@@ -115,10 +124,20 @@ class BaseProxy(object):
         self.application = application
         self.session = session
 
+    # Comparisons return a boolean array
+    def __eq__(self, other):
+        return self[:] == other
+
+    def __lt__(self, other):
+        return self[:] < other
+
     def __repr__(self):
         return 'BaseProxy(%s)' % ', '.join(
             map(repr, [
                 self.baseurl, self.id, self.dtype, self.shape, self.slice]))
+
+    def __len__(self):
+        return self.shape[0]
 
     def __getitem__(self, index):
         # build download url
@@ -174,30 +193,11 @@ class BaseProxy(object):
                 else:
                     raise
 
-    def __len__(self):
-        return self.shape[0]
-
-    def __iter__(self):
-        return iter(self[:])
-
-    # Comparisons return a boolean array
-    def __eq__(self, other):
-        return self[:] == other
-
-    def __ne__(self, other):
-        return self[:] != other
-
-    def __ge__(self, other):
-        return self[:] >= other
-
-    def __le__(self, other):
-        return self[:] <= other
-
     def __gt__(self, other):
         return self[:] > other
 
-    def __lt__(self, other):
-        return self[:] < other
+    def __ne__(self, other):
+        return self[:] != other
 
 
 class SequenceProxy(object):
