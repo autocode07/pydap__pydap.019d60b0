@@ -25,31 +25,51 @@ def parse_projection(input):
     Returns a list of names and slices.
 
     """
-    def tokenize(input):
-        start = pos = count = 0
-        for char in input:
-            if char == '(':
-                count += 1
-            elif char == ')':
-                count -= 1
-            elif char == ',' and count == 0:
-                yield input[start:pos]
-                start = pos+1
-            pos += 1
-        yield input[start:]
-
-    def parse(token):
-        if '(' not in token:
-            token = token.split('.')
-            token = [
-                re.match('(.*?)(\[.*\])?$', part).groups()
-                for part in token]
-            token = [
-                (name, parse_hyperslab(slice_ or ''))
-                for (name, slice_) in token]
-        return token
-
-    return list(map(parse, tokenize(input)))
+    if not input:
+        return []
+    
+    items = []
+    current_item = ""
+    paren_count = 0
+    
+    for char in input:
+        if char == '(':
+            paren_count += 1
+            current_item += char
+        elif char == ')':
+            paren_count -= 1
+            current_item += char
+        elif char == ',' and paren_count == 0:
+            # End of current item
+            if current_item.strip():
+                items.append(current_item.strip())
+            current_item = ""
+        else:
+            current_item += char
+    
+    # Add the last item
+    if current_item.strip():
+        items.append(current_item.strip())
+    
+    result = []
+    for item in items:
+        # Check if this is a function call (contains parentheses)
+        if '(' in item and ')' in item:
+            # This is a server-side function
+            result.append(item)
+        else:
+            # This is a regular variable, possibly with hyperslab
+            if '[' in item and ']' in item:
+                # Variable with hyperslab
+                var_name = item[:item.index('[')]
+                hyperslab_part = item[item.index('['):]
+                slices = parse_hyperslab(hyperslab_part)
+                result.append([(var_name, slices)])
+            else:
+                # Variable without hyperslab
+                result.append([(item, ())])
+    
+    return result
 
 
 def parse_selection(expression, dataset):
