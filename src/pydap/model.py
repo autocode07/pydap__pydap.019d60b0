@@ -179,12 +179,8 @@ class DapType(object):
         This will return the value stored under `attributes`.
 
         """
-        try:
-            return self.attributes[attr]
-        except (KeyError, TypeError):
-            raise AttributeError(
-                "'%s' object has no attribute '%s'"
-                % (self.__class__, attr))
+        """TODO: Implement this function"""
+        pass
 
     def children(self):
         """Return iterator over children."""
